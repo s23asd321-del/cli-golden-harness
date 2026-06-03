@@ -1,0 +1,15 @@
+version = 1
+name = "failing cli golden tests"
+description = "Demo suite that intentionally fails because output changed."
+
+[defaults]
+timeout = 5
+cwd = "."
+
+[[cases]]
+name = "changed-output"
+command = ["python", "-c", "print('new output')"]
+expected_exit_code = 0
+stdout = "golden/changed-output.stdout.txt"
+stderr = "golden/changed-output.stderr.txt"
+

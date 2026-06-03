@@ -1,0 +1,29 @@
+version = 1
+name = "basic cli golden tests"
+description = "Demo golden test suite for a small CLI."
+
+[defaults]
+timeout = 5
+cwd = "."
+
+[[cases]]
+name = "hello"
+command = ["python", "-c", "print('hello')"]
+expected_exit_code = 0
+stdout = "golden/hello.stdout.txt"
+stderr = "golden/hello.stderr.txt"
+
+[[cases]]
+name = "stderr-demo"
+command = ["python", "-c", "import sys; print('warn', file=sys.stderr)"]
+expected_exit_code = 0
+stdout = "golden/stderr-demo.stdout.txt"
+stderr = "golden/stderr-demo.stderr.txt"
+
+[[cases]]
+name = "exit-code-demo"
+command = ["python", "-c", "import sys; sys.exit(2)"]
+expected_exit_code = 2
+stdout = "golden/exit-code-demo.stdout.txt"
+stderr = "golden/exit-code-demo.stderr.txt"
+
