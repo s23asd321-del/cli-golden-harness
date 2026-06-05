@@ -11,12 +11,16 @@ from pathlib import Path
 from .models import CaseConfig, CommandRunResult
 
 
-def build_minimal_env() -> dict[str, str]:
+def build_minimal_env(allowlist: tuple[str, ...] = ()) -> dict[str, str]:
     """Build a small environment that avoids copying user secrets by default."""
 
     interpreter_dir = str(Path(sys.executable).parent)
     inherited_path = os.environ.get("PATH", os.defpath)
     env: dict[str, str] = {"PATH": interpreter_dir + os.pathsep + inherited_path}
+    for key in allowlist:
+        value = os.environ.get(key)
+        if value is not None:
+            env[key] = value
     if os.name == "nt":
         for key in ("SYSTEMROOT", "SystemRoot", "COMSPEC", "PATHEXT"):
             value = os.environ.get(key)
@@ -46,7 +50,7 @@ def run_case(case: CaseConfig, timeout_override: float | None = None) -> Command
             text=True,
             timeout=timeout,
             shell=False,
-            env=build_minimal_env(),
+            env=build_minimal_env(case.env_allowlist),
             stdin=subprocess.DEVNULL,
         )
         duration_ms = int((time.perf_counter() - started) * 1000)

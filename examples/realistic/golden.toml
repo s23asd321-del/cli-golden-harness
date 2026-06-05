@@ -1,0 +1,41 @@
+version = 1
+name = "realistic cli golden tests"
+description = "Examples for help output, errors, JSON output, and normalized volatile values."
+
+[defaults]
+timeout = 5
+cwd = "."
+env = ["TZ", "LANG", "LC_ALL", "PYTHONHASHSEED"]
+
+[defaults.normalize]
+crlf = true
+
+[[cases]]
+name = "help-output"
+command = ["python", "-c", "print('usage: demo [--name NAME]\\n\\nDemo CLI help')"]
+expected_exit_code = 0
+stdout = "golden/help-output.stdout.txt"
+stderr = "golden/help-output.stderr.txt"
+
+[[cases]]
+name = "error-output"
+command = ["python", "-c", "import sys; print('error: missing --name', file=sys.stderr); sys.exit(2)"]
+expected_exit_code = 2
+stdout = "golden/error-output.stdout.txt"
+stderr = "golden/error-output.stderr.txt"
+
+[[cases]]
+name = "json-output"
+command = ["python", "-c", "import json; print(json.dumps({'count': 3, 'status': 'ok'}, sort_keys=True))"]
+expected_exit_code = 0
+stdout = "golden/json-output.stdout.txt"
+stderr = "golden/json-output.stderr.txt"
+
+[[cases]]
+name = "normalized-volatile-output"
+command = ["python", "-c", "import tempfile, uuid; print('\\u001b[31mstarted 2026-06-06T12:34:56Z\\u001b[0m'); print('path ' + tempfile.gettempdir() + '/cli-golden-demo/file.txt'); print('id ' + str(uuid.UUID('12345678-1234-4234-9234-123456789abc'))); print('trace request_id=abc123xyz')"]
+expected_exit_code = 0
+stdout = "golden/normalized-volatile-output.stdout.txt"
+stderr = "golden/normalized-volatile-output.stderr.txt"
+normalize = { ansi = true, timestamps = true, temp_paths = true, random_ids = true, patterns = ["request_id=[A-Za-z0-9_-]+"] }
+

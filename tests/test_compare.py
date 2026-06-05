@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from cli_golden_harness.compare import compare_case
-from cli_golden_harness.models import CaseConfig, CommandRunResult
+from cli_golden_harness.models import CaseConfig, CommandRunResult, NormalizationConfig
 
 
 def make_case(tmp_path: Path, expected_exit_code: int = 0) -> CaseConfig:
@@ -82,3 +82,24 @@ def test_missing_golden_file_fails_without_update(tmp_path):
     assert result.passed is False
     assert "Missing golden file" in result.message
 
+
+def test_normalized_stdout_can_match(tmp_path):
+    write_golden(tmp_path, stdout="started [TIMESTAMP]\n")
+    case = make_case(tmp_path)
+    case = CaseConfig(
+        name=case.name,
+        command=case.command,
+        expected_exit_code=case.expected_exit_code,
+        stdout_path=case.stdout_path,
+        stderr_path=case.stderr_path,
+        cwd=case.cwd,
+        timeout=case.timeout,
+        stdout=case.stdout,
+        stderr=case.stderr,
+        normalize=NormalizationConfig(timestamps=True),
+    )
+
+    result = compare_case(case, run_result(stdout="started 2026-06-06T12:34:56Z\n"))
+
+    assert result.passed is True
+    assert result.normalization_applied == ["timestamps"]

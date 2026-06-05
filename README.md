@@ -15,6 +15,7 @@ It is useful for:
 - Teaching golden file testing with small examples.
 - Local development checks before changing CLI behavior.
 - CI jobs that run safe, explicit, repeatable command tests.
+- Realistic checks for help text, error output, JSON output, and normalized volatile values.
 
 It is not:
 
@@ -40,6 +41,7 @@ cli-golden-harness runs local commands, so only run `golden.toml` files you trus
 - Remote URLs are not supported.
 - The tool does not make network requests.
 - The tool uses a minimal environment by default and does not copy the full user environment.
+- Environment variables must be explicitly allowlisted by name; sensitive-looking names are rejected.
 - Every command has a timeout.
 - Golden files can only be read or written under the config file directory.
 - Golden files are updated only when `--update` is passed.
@@ -99,6 +101,10 @@ description = "Demo golden test suite for a small CLI."
 [defaults]
 timeout = 5
 cwd = "."
+env = ["TZ", "LANG", "LC_ALL", "PYTHONHASHSEED"]
+
+[defaults.normalize]
+crlf = true
 
 [[cases]]
 name = "hello"
@@ -112,27 +118,35 @@ Rules:
 
 - `version` must be `1`.
 - `cases` must be non-empty.
+- Case names must be unique.
 - `command` must be a non-empty list of strings.
 - `command` cannot be a string.
 - `expected_exit_code` defaults to `0`.
 - `stdout`, `stderr`, and `cwd` are relative to the config file directory.
+- Each stdout/stderr golden file path must be unique within the suite.
+- `env` is an optional list of environment variable names to copy from the current environment.
+- `normalize` can ignore CRLF/LF differences, ANSI color, timestamps, temp paths, random IDs, trailing whitespace, and custom regex patterns.
 - Golden paths must stay inside the config file directory and cannot be absolute.
-- `stdin`, `shell`, and custom `env` are not supported in the first version.
+- `stdin`, `shell`, and custom environment variable values are not supported in the first version.
 
 ## CLI usage
 
 ```bash
-cli-golden run <config-path> [--format text|markdown|json] [--output <file>] [--update] [--case <name>] [--timeout <seconds>] [--no-values]
+cli-golden run <config-path> [--format text|markdown|json|junit|sarif|github-annotations] [--output <file>] [--force] [--update] [--case <name>] [--timeout <seconds>] [--no-values] [--list-cases] [--dry-run] [--jobs <n>]
 ```
 
 Options:
 
-- `--format`: choose `text`, `markdown`, or `json`.
-- `--output`: write the report to a file instead of stdout.
+- `--format`: choose `text`, `markdown`, `json`, `junit`, `sarif`, or `github-annotations`.
+- `--output`: write the report to a file instead of stdout. Existing files are not overwritten unless `--force` is passed.
+- `--force`: allow `--output` to overwrite an existing file.
 - `--update`: create or update stdout/stderr golden files.
 - `--case`: run only one named case.
 - `--timeout`: override configured timeouts.
 - `--no-values`: hide stdout/stderr previews entirely.
+- `--list-cases`: show selected cases without running commands.
+- `--dry-run`: show the commands that would run without running them.
+- `--jobs`: run cases concurrently while preserving report order. `--update` must run with one job.
 
 ## Report examples
 
@@ -177,6 +191,13 @@ JSON:
 }
 ```
 
+JUnit, SARIF, and GitHub Actions annotations are also available for CI integration:
+
+```bash
+cli-golden run examples/basic/golden.toml --format junit --output report.xml
+cli-golden run examples/failing/golden.toml --format github-annotations --no-values
+```
+
 ## Updating golden files
 
 Use `--update` only when you have reviewed the command and expect the output to change:
@@ -186,6 +207,36 @@ cli-golden run examples/basic/golden.toml --update
 ```
 
 `--update` can create or replace configured stdout/stderr golden files. It does not update `expected_exit_code`, delete files, move files, or auto-fix code.
+
+If normalization is configured, `--update` writes the normalized output to the golden file. Review the diff before committing updated golden files.
+
+## Output normalization
+
+Some CLI output contains harmless volatility: timestamps, temporary paths, random IDs, ANSI color, platform line endings, or trailing whitespace. A suite or case can enable normalization before comparison:
+
+```toml
+[defaults.normalize]
+crlf = true
+ansi = true
+timestamps = true
+temp_paths = true
+random_ids = true
+trailing_whitespace = true
+patterns = ["request_id=[A-Za-z0-9_-]+"]
+```
+
+Normalization is intentionally explicit. It can hide real behavior changes if used too broadly, so keep rules narrow and review `--update` diffs.
+
+## Environment allowlist
+
+The runner uses a minimal environment by default. To make tests more reproducible, copy only explicit non-sensitive variables:
+
+```toml
+[defaults]
+env = ["TZ", "LANG", "LC_ALL", "PYTHONHASHSEED"]
+```
+
+Sensitive-looking names such as tokens, passwords, cookies, API keys, and credentials are rejected.
 
 ## Timeout behavior
 
@@ -207,6 +258,7 @@ Redaction is best-effort only. It is not a secret scanner and can miss sensitive
 
 - `examples/basic/` is expected to pass.
 - `examples/failing/` is expected to fail and demonstrates changed output.
+- `examples/realistic/` is expected to pass and demonstrates help text, stderr errors, JSON output, env allowlists, and normalization.
 
 The examples use Python one-liners, do not access the network, and do not contain real secrets.
 

@@ -1,6 +1,6 @@
 # Report Format
 
-cli-golden-harness supports `text`, `markdown`, and `json` reports.
+cli-golden-harness supports `text`, `markdown`, `json`, `junit`, `sarif`, and `github-annotations` reports.
 
 ## text
 
@@ -60,6 +60,21 @@ Case fields:
 - `message`
 - `stdout_preview_redacted`
 - `stderr_preview_redacted`
+- `normalization_applied`
+
+## junit
+
+JUnit output is a minimal XML `testsuite` with one `testcase` per executed case. Failed cases include a `failure` element with the case message and bounded diff preview.
+
+When `--case` skips other configured cases, JUnit reports only executed cases. Use JSON or text reports when you need the suite-level skipped count.
+
+## sarif
+
+SARIF output uses version `2.1.0` and emits one result per failed case with rule id `cli-golden-case-failed`. It is meant for CI surfaces that can ingest SARIF-style results.
+
+## github-annotations
+
+GitHub annotations output emits workflow command lines such as `::error ...` for failed cases. It is useful in GitHub Actions logs. It does not print full stdout/stderr values.
 
 ## Exit code
 
@@ -71,3 +86,6 @@ Case fields:
 
 Previews are bounded and redacted on a best-effort basis. Use `--no-values` to hide stdout/stderr previews in text and Markdown reports.
 
+## Output files
+
+`--output` refuses to overwrite an existing file unless `--force` is passed.

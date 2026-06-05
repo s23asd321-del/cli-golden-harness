@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from . import __version__
 from .models import CaseResult, SuiteResult
@@ -59,6 +60,8 @@ def render_text(result: SuiteResult, no_values: bool = False) -> str:
         lines.append(f"  stderr: {_match_word(case.stderr_matched)}")
         if case.message:
             lines.append(f"  message: {case.message}")
+        if case.normalization_applied:
+            lines.append(f"  normalization: {', '.join(case.normalization_applied)}")
         if not case.passed and not no_values:
             if case.stdout_diff_preview_redacted:
                 lines.append("  stdout diff preview:")
@@ -181,6 +184,101 @@ def render_json(result: SuiteResult, no_values: bool = False) -> str:
     return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
 
+def render_junit(result: SuiteResult) -> str:
+    """Render a minimal JUnit XML report."""
+
+    summary = result.summary
+    suite = ET.Element(
+        "testsuite",
+        {
+            "name": "cli-golden-harness",
+            "tests": str(len(result.cases)),
+            "failures": str(summary["failed"]),
+            "skipped": "0",
+        },
+    )
+    for case in result.cases:
+        testcase = ET.SubElement(
+            suite,
+            "testcase",
+            {
+                "classname": "cli-golden-harness",
+                "name": case.name,
+                "time": f"{case.duration_ms / 1000:.3f}",
+            },
+        )
+        if not case.passed:
+            failure = ET.SubElement(testcase, "failure", {"message": case.message or "Case failed."})
+            details = [case.message]
+            if case.stdout_diff_preview_redacted:
+                details.append(case.stdout_diff_preview_redacted)
+            if case.stderr_diff_preview_redacted:
+                details.append(case.stderr_diff_preview_redacted)
+            failure.text = "\n".join(part for part in details if part)
+    return ET.tostring(suite, encoding="unicode") + "\n"
+
+
+def render_sarif(result: SuiteResult) -> str:
+    """Render a SARIF report with one result per failed case."""
+
+    payload = {
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": result.tool,
+                        "version": result.version,
+                        "rules": [
+                            {
+                                "id": "cli-golden-case-failed",
+                                "name": "CLI golden case failed",
+                                "shortDescription": {"text": "A CLI golden case did not match expected output."},
+                            }
+                        ],
+                    }
+                },
+                "results": [
+                    {
+                        "ruleId": "cli-golden-case-failed",
+                        "level": "error",
+                        "message": {"text": f"{case.name}: {case.message}"},
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": str(result.config_path)},
+                                }
+                            }
+                        ],
+                    }
+                    for case in result.cases
+                    if not case.passed
+                ],
+            }
+        ],
+    }
+    return json.dumps(payload, indent=2, sort_keys=True) + "\n"
+
+
+def _escape_annotation(value: str) -> str:
+    return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A").replace(":", "%3A")
+
+
+def render_github_annotations(result: SuiteResult) -> str:
+    """Render GitHub Actions workflow command annotations."""
+
+    lines: list[str] = []
+    for case in result.cases:
+        if case.passed:
+            continue
+        title = _escape_annotation(f"cli-golden failed: {case.name}")
+        message = _escape_annotation(case.message or "Case failed.")
+        lines.append(f"::error title={title}::{message}")
+    if not lines:
+        lines.append("cli-golden-harness: all cases passed")
+    return "\n".join(lines) + "\n"
+
+
 def render_report(result: SuiteResult, report_format: str, no_values: bool = False) -> str:
     """Render a report in one of the supported output formats."""
 
@@ -190,4 +288,10 @@ def render_report(result: SuiteResult, report_format: str, no_values: bool = Fal
         return render_markdown(result, no_values=no_values)
     if report_format == "json":
         return render_json(result, no_values=no_values)
+    if report_format == "junit":
+        return render_junit(result)
+    if report_format == "sarif":
+        return render_sarif(result)
+    if report_format == "github-annotations":
+        return render_github_annotations(result)
     raise ValueError(f"Unsupported report format: {report_format}")

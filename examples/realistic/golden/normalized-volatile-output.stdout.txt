@@ -1,0 +1,4 @@
+started [TIMESTAMP]
+path [TEMP_PATH]
+id [RANDOM_ID]
+trace [IGNORED]

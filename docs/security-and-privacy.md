@@ -22,6 +22,16 @@ Running local commands is inherently risky. Only run configs and commands you tr
 
 The first version does not support `shell=True`, shell command strings, pipelines, redirection, wildcard expansion, or command concatenation.
 
+## Environment allowlists
+
+The runner does not copy the full user environment. Configs may allowlist selected non-sensitive variable names, such as `TZ` or `LANG`, to improve reproducibility. Sensitive-looking names are rejected.
+
+## Normalization caution
+
+Normalization can reduce noisy failures, but it can also hide meaningful output changes if rules are broad. Keep patterns narrow and review updated golden files before sharing or committing them.
+
+`--update` runs with a single job only. Shared golden output paths are rejected by config validation so explicit updates remain easier to review.
+
 ## Redaction is not secret scanning
 
 Preview redaction is a small auxiliary protection. It looks for common sensitive keywords and obvious Bearer token shapes, but it can miss secrets and can redact harmless output. Review golden files and reports before sharing.
@@ -29,4 +39,3 @@ Preview redaction is a small auxiliary protection. It looks for common sensitive
 ## Not a security audit
 
 cli-golden-harness does not replace a security audit, privacy review, compliance review, vulnerability scanner, or secret scanner.
-

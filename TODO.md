@@ -9,4 +9,5 @@ Post-MVP next steps:
 - Polish CI checks and failure messages.
 - Prepare package release metadata.
 - Explore a future pytest plugin integration.
-
+- Consider case tags and selective case groups.
+- Consider richer normalization diagnostics for broad regex patterns.

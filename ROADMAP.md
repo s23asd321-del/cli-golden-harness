@@ -7,19 +7,23 @@
 - stdout/stderr/exit code comparison.
 - Golden file update with `--update`.
 - Text, Markdown, and JSON reports.
+- JUnit, SARIF, and GitHub Actions annotation reports.
+- Explicit output normalization.
+- Explicit environment allowlists.
+- Case listing, dry-run, output overwrite guard, and parallel jobs.
 - Tests.
 - Docs.
 
 ## v0.2
 
 - Richer diff output.
-- Better environment controls.
 - Case tags.
+- More normalization presets and examples.
 
 ## v0.3
 
-- JUnit output.
 - CI usage guide.
+- Richer JUnit and SARIF documentation.
 
 ## v0.4
 
@@ -30,4 +34,3 @@
 - Stable config format.
 - Stable CLI behavior.
 - Documented security model.
-

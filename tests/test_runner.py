@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from cli_golden_harness.models import CaseConfig
-from cli_golden_harness.runner import run_case
+from cli_golden_harness.runner import build_minimal_env, run_case
 
 
 def make_case(tmp_path: Path, command: list[str], timeout: float = 5) -> CaseConfig:
@@ -63,3 +63,12 @@ def test_timeout_produces_failed_result(tmp_path):
     assert result.timed_out is True
     assert result.exit_code is None
 
+
+def test_minimal_env_includes_explicit_allowlist(monkeypatch):
+    monkeypatch.setenv("TZ", "UTC")
+    monkeypatch.setenv("PASSWORD", "not-copied")
+
+    env = build_minimal_env(("TZ",))
+
+    assert env["TZ"] == "UTC"
+    assert "PASSWORD" not in env

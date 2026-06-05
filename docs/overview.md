@@ -29,4 +29,6 @@ Command line tools often have output that users depend on. Help text, error text
 - Confirm JSON output remains stable.
 - Confirm warnings are still written to stderr.
 - Confirm failure commands still return the expected exit code.
-
+- Confirm `--help` output remains stable.
+- Confirm JSON output remains stable for downstream scripts.
+- Ignore explicitly configured volatile values such as timestamps, temp paths, and random IDs.

@@ -6,6 +6,7 @@ import difflib
 from pathlib import Path
 
 from .models import CaseConfig, CaseResult, CommandRunResult, ResultStatus
+from .normalize import describe_normalization, normalize_text
 from .redaction import redact_text
 
 DIFF_PREVIEW_LIMIT = 300
@@ -40,33 +41,44 @@ def _diff_preview(expected: str, actual: str, label: str) -> str:
     return redact_text("".join(lines), limit=DIFF_PREVIEW_LIMIT)
 
 
-def _compare_stream(path: Path, actual: str, update: bool, label: str) -> tuple[bool, bool, str, str]:
+def _compare_stream(
+    path: Path,
+    actual: str,
+    update: bool,
+    label: str,
+    case: CaseConfig,
+) -> tuple[bool, bool, str, str]:
+    normalized_actual = normalize_text(actual, case.normalize)
     exists, expected, read_error = _read_golden(path)
     if not exists:
         if not update:
             return False, False, read_error, ""
-        write_error = _write_golden(path, actual)
+        write_error = _write_golden(path, normalized_actual)
         if write_error:
             return False, False, write_error, ""
         return True, True, f"Created {label} golden file.", ""
 
-    if expected == actual:
+    normalized_expected = normalize_text(expected, case.normalize)
+    if normalized_expected == normalized_actual:
         return True, False, "", ""
 
     if update:
-        write_error = _write_golden(path, actual)
+        write_error = _write_golden(path, normalized_actual)
         if write_error:
             return False, False, write_error, ""
         return True, True, f"Updated {label} golden file.", ""
 
-    return False, False, f"{label} differed.", _diff_preview(expected, actual, label)
+    return False, False, f"{label} differed.", _diff_preview(normalized_expected, normalized_actual, label)
 
 
 def compare_case(case: CaseConfig, run_result: CommandRunResult, update: bool = False) -> CaseResult:
     """Compare one command result with configured exit code and golden files."""
 
-    stdout_preview = redact_text(run_result.stdout)
-    stderr_preview = redact_text(run_result.stderr)
+    normalized_stdout = normalize_text(run_result.stdout, case.normalize)
+    normalized_stderr = normalize_text(run_result.stderr, case.normalize)
+    stdout_preview = redact_text(normalized_stdout)
+    stderr_preview = redact_text(normalized_stderr)
+    normalization_applied = describe_normalization(case.normalize)
 
     if run_result.timed_out:
         return CaseResult(
@@ -82,13 +94,14 @@ def compare_case(case: CaseConfig, run_result: CommandRunResult, update: bool = 
             stdout_preview_redacted=stdout_preview,
             stderr_preview_redacted=stderr_preview,
             status=ResultStatus.FAILED,
+            normalization_applied=normalization_applied,
         )
 
     stdout_matched, stdout_updated, stdout_message, stdout_diff = _compare_stream(
-        case.stdout_path, run_result.stdout, update, "stdout"
+        case.stdout_path, run_result.stdout, update, "stdout", case
     )
     stderr_matched, stderr_updated, stderr_message, stderr_diff = _compare_stream(
-        case.stderr_path, run_result.stderr, update, "stderr"
+        case.stderr_path, run_result.stderr, update, "stderr", case
     )
     exit_code_matched = run_result.exit_code == case.expected_exit_code
     updated = stdout_updated or stderr_updated
@@ -124,5 +137,5 @@ def compare_case(case: CaseConfig, run_result: CommandRunResult, update: bool = 
         status=status,
         stdout_diff_preview_redacted=stdout_diff,
         stderr_diff_preview_redacted=stderr_diff,
+        normalization_applied=normalization_applied,
     )
-

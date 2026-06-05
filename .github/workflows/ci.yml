@@ -38,14 +38,28 @@ jobs:
       - name: Run passing example JSON
         run: python -m cli_golden_harness.cli run examples/basic/golden.toml --format json
 
+      - name: List cases
+        run: python -m cli_golden_harness.cli run examples/basic/golden.toml --list-cases
+
+      - name: Dry run realistic example
+        run: python -m cli_golden_harness.cli run examples/realistic/golden.toml --dry-run
+
+      - name: Run realistic example
+        run: python -m cli_golden_harness.cli run examples/realistic/golden.toml --jobs 2
+
+      - name: Run JUnit report format
+        run: python -m cli_golden_harness.cli run examples/basic/golden.toml --format junit --output junit.xml
+
+      - name: Run SARIF report format
+        run: python -m cli_golden_harness.cli run examples/basic/golden.toml --format sarif --output report.sarif
+
       - name: Verify failing example fails
         run: |
           set +e
-          python -m cli_golden_harness.cli run examples/failing/golden.toml --no-values
+          python -m cli_golden_harness.cli run examples/failing/golden.toml --format github-annotations --no-values
           code=$?
           set -e
           if [ "$code" -ne 1 ]; then
             echo "Expected failing example to exit with code 1, got $code"
             exit 1
           fi
-

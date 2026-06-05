@@ -1,0 +1,3 @@
+usage: demo [--name NAME]
+
+Demo CLI help

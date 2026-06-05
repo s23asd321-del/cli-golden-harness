@@ -16,10 +16,14 @@ The format is inspired by Keep a Changelog.
 - Text, Markdown, and JSON reports.
 - Bounded, best-effort stdout/stderr preview redaction.
 - Examples, tests, documentation, and GitHub templates.
+- Realistic examples for help text, stderr errors, JSON output, and normalized volatile output.
+- Explicit output normalization for CRLF, ANSI color, timestamps, temporary paths, random IDs, trailing whitespace, and regex patterns.
+- Explicit environment variable allowlists for selected non-sensitive variables.
+- `--list-cases`, `--dry-run`, `--jobs`, `--force`, JUnit, SARIF, and GitHub Actions annotation reports.
 
 ### Changed
 
-- Nothing yet.
+- `--output` now refuses to overwrite existing files unless `--force` is passed.
 
 ### Fixed
 
@@ -28,4 +32,3 @@ The format is inspired by Keep a Changelog.
 ### Security
 
 - Initial safety model documents local command execution risk and rejects shell strings.
-

@@ -26,6 +26,19 @@ class Severity(str, Enum):
 
 
 @dataclass(frozen=True)
+class NormalizationConfig:
+    """Output normalization options applied before comparing golden files."""
+
+    crlf: bool = False
+    trailing_whitespace: bool = False
+    ansi: bool = False
+    timestamps: bool = False
+    temp_paths: bool = False
+    random_ids: bool = False
+    patterns: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class CaseConfig:
     """Validated configuration for one golden test case."""
 
@@ -38,6 +51,8 @@ class CaseConfig:
     timeout: float
     stdout: str
     stderr: str
+    normalize: NormalizationConfig = field(default_factory=NormalizationConfig)
+    env_allowlist: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -52,6 +67,8 @@ class SuiteConfig:
     cases: list[CaseConfig]
     default_timeout: float
     default_cwd: Path
+    default_normalize: NormalizationConfig = field(default_factory=NormalizationConfig)
+    default_env_allowlist: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -84,6 +101,7 @@ class CaseResult:
     status: ResultStatus = ResultStatus.FAILED
     stdout_diff_preview_redacted: str = ""
     stderr_diff_preview_redacted: str = ""
+    normalization_applied: list[str] = field(default_factory=list)
 
     def to_json_dict(self) -> dict[str, Any]:
         """Return the stable JSON shape promised by the first CLI version."""
@@ -100,6 +118,7 @@ class CaseResult:
             "message": self.message,
             "stdout_preview_redacted": self.stdout_preview_redacted,
             "stderr_preview_redacted": self.stderr_preview_redacted,
+            "normalization_applied": self.normalization_applied,
         }
 
 
@@ -134,4 +153,3 @@ class SuiteResult:
         """Whether every executed case passed."""
 
         return self.summary.get("failed", 0) == 0
-
