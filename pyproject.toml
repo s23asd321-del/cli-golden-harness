@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [
-  { name = "cli-golden-harness contributors" }
+  { name = "s23asd321-del" }
 ]
 keywords = ["cli", "golden-files", "testing", "regression-tests"]
 classifiers = [
@@ -38,4 +38,3 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-
